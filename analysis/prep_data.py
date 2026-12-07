@@ -1,10 +1,10 @@
+"""convert the .fvecs files into plain csv files"""
 from pathlib import Path
 
 import numpy as np
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
-"""convert the .fvecs files into plain csv files"""
 def read_fvecs(path):
     raw = np.fromfile(path, dtype=np.int32)
     d = raw[0]
