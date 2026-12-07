@@ -36,6 +36,8 @@ private:
     void batch_stats(const Matrix& x, const std::vector<int>& batch, const Matrix& r,
                      std::vector<double>& n, Matrix& s) const;
     void ema_update(const std::vector<double>& n, const Matrix& s, double alpha);
+    // use scaling laws to get batch size B and peak step alpha0 from k, n and T
+    void set_scaling_laws(int n);
 
     std::vector<double> counts;  // N_j
     Matrix sums;                 // S_j, k x d

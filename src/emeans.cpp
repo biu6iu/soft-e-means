@@ -1,6 +1,7 @@
 #include "emeans.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <numeric>
@@ -29,32 +30,7 @@ SoftEMeans::SoftEMeans(int k, int T, double tau_scale, int seed)
 // public methods
 void SoftEMeans::fit(const Matrix& x) {
     initialise(x);
-}
-
-void SoftEMeans::initialise(const Matrix& x) {
-    if (k > x.rows) {
-        std::cerr << "cannot pick " << k << " distinct centroids from " << x.rows << " points\n";
-        std::exit(1);
-    }
-    int d = x.cols;
-
-    // shuffle every index and take the first k
-    std::vector<int> order(x.rows);
-    std::iota(order.begin(), order.end(), 0);
-    std::shuffle(order.begin(), order.end(), rng);
-
-    centroids = Matrix{k, d, std::vector<double>(k * d)};
-    sums = Matrix{k, d, std::vector<double>(k * d)};
-    // a near-zero count means the first batch's EMA update almost completely replaces the random start
-    counts.assign(k, 1e-10);
-
-    for (int j = 0; j < k; j++) {
-        int i = order[j];
-        for (int c = 0; c < d; c++) {
-            centroids.data[j * d + c] = x.data[i * d + c];
-            sums.data[j * d + c] = counts[j] * x.data[i * d + c];
-        }
-    }
+    set_scaling_laws(x.rows);
 }
 
 std::vector<int> SoftEMeans::predict(const Matrix& x) const {
@@ -176,4 +152,13 @@ void SoftEMeans::ema_update(const std::vector<double>& n, const Matrix& s, doubl
             centroids.data[j * d + c] = sums.data[j * d + c] / counts[j];
         }
     }
+}
+
+void SoftEMeans::set_scaling_laws(int n) {
+    double raw_B = 0.035 * std::pow(k, 0.13) * std::pow(n, 0.88) * std::pow(T, 0.81);
+    B = static_cast<int>(std::pow(2.0, std::round(std::log2(raw_B))));
+    B = std::min(B, n);
+
+    alpha0 = 0.824 * std::pow(k, -0.46) * std::pow(B, 0.90) * std::pow(n, -0.45) * std::pow(T, -0.11);
+    alpha0 = std::min(alpha0, 1.0);
 }
