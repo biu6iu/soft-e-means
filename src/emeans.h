@@ -28,10 +28,14 @@ public:
 private:
     void initialise(const Matrix& x);
     void check_input(const Matrix& x) const;
+    // returns the nearest centroid's index and writes its squared distance into best_distance
     int nearest(const double* point, double& best_distance) const;
+    // assign responsbilities for each point in terms of the centroids
     Matrix responsibilities(const Matrix& x, const std::vector<int>& batch) const;
+    // the count and sum for every centroid, each point weighted by its responsibility
     void batch_stats(const Matrix& x, const std::vector<int>& batch, const Matrix& r,
                      std::vector<double>& n, Matrix& s) const;
+    void ema_update(const std::vector<double>& n, const Matrix& s, double alpha);
 
     std::vector<double> counts;  // N_j
     Matrix sums;                 // S_j, k x d
