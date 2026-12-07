@@ -29,6 +29,9 @@ private:
     void initialise(const Matrix& x);
     void check_input(const Matrix& x) const;
     int nearest(const double* point, double& best_distance) const;
+    Matrix responsibilities(const Matrix& x, const std::vector<int>& batch) const;
+    void batch_stats(const Matrix& x, const std::vector<int>& batch, const Matrix& r,
+                     std::vector<double>& n, Matrix& s) const;
 
     std::vector<double> counts;  // N_j
     Matrix sums;                 // S_j, k x d

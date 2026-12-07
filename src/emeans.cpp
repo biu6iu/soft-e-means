@@ -66,6 +66,21 @@ void SoftEMeans::check_input(const Matrix& x) const {
     }
 }
 
+// returns the nearest centroid's index and writes its squared distance into best_distance
+int SoftEMeans::nearest(const double* point, double& best_distance) const {
+    int best = 0;
+    best_distance = squared_distance(point, &centroids.data[0], centroids.cols);
+    for (int j = 1; j < centroids.rows; j++) {
+        double distance = squared_distance(point, &centroids.data[j * centroids.cols], centroids.cols);
+        if (distance < best_distance) {
+            best = j;
+            best_distance = distance;
+        }
+    }
+    return best;
+}
+
+
 std::vector<int> SoftEMeans::predict(const Matrix& x) const {
     check_input(x);
     std::vector<int> labels(x.rows);
@@ -87,16 +102,36 @@ double SoftEMeans::mse(const Matrix& x) const {
     return total / x.rows;
 }
 
-// returns the nearest centroid's index and writes its squared distance into best_distance
-int SoftEMeans::nearest(const double* point, double& best_distance) const {
-    int best = 0;
-    best_distance = squared_distance(point, &centroids.data[0], centroids.cols);
-    for (int j = 1; j < centroids.rows; j++) {
-        double distance = squared_distance(point, &centroids.data[j * centroids.cols], centroids.cols);
-        if (distance < best_distance) {
-            best = j;
-            best_distance = distance;
+// assign responsbilities for each point in terms of the centroids
+Matrix SoftEMeans::responsibilities(const Matrix& x, const std::vector<int>& batch) const {
+    int m = static_cast<int>(batch.size());
+    
+    // one row per point, and one col per centroid
+    Matrix r{m, k, std::vector<double>(m * k, 0.0)};
+    for (int b = 0; b < m; b++) {
+        const double* point = &x.data[batch[b] * x.cols];
+        if (tau == 0.0) {
+            double best_distance;
+            r.data[b * k + nearest(point, best_distance)] = 1.0;
         }
     }
-    return best;
+    return r;
+}
+
+// the count and sum for every centroid, each point weighted by its responsibility
+void SoftEMeans::batch_stats(const Matrix& x, const std::vector<int>& batch, const Matrix& r,
+                             std::vector<double>& n, Matrix& s) const {
+    int d = x.cols;
+    n.assign(k, 0.0);
+    s = Matrix{k, d, std::vector<double>(k * d, 0.0)};
+    for (int b = 0; b < r.rows; b++) {
+        const double* point = &x.data[batch[b] * d];
+        for (int j = 0; j < k; j++) {
+            double weight = r.data[b * k + j];
+            n[j] += weight;
+            for (int c = 0; c < d; c++) {
+                s.data[j * d + c] += weight * point[c];
+            }
+        }
+    }
 }
