@@ -1,6 +1,10 @@
 #include "emeans.h"
 
-// A free function rather than a member: it only needs the two rows, not the model's state.
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
+#include <numeric>
+
 double squared_distance(const double* a, const double* b, int d) {
     double total = 0.0;
     for (int j = 0; j < d; j++) {
@@ -22,5 +26,31 @@ SoftEMeans::SoftEMeans(int k, int T, double tau_scale, int seed)
       rng(seed) {}
 
 void SoftEMeans::fit(const Matrix& x) {
-    (void)x;  // silences the unused-parameter warning until the training steps are written
+    initialise(x);
+}
+
+void SoftEMeans::initialise(const Matrix& x) {
+    if (k > x.rows) {
+        std::cerr << "cannot pick " << k << " distinct centroids from " << x.rows << " points\n";
+        std::exit(1);
+    }
+    int d = x.cols;
+
+    // shuffle every index and take the first k
+    std::vector<int> order(x.rows);
+    std::iota(order.begin(), order.end(), 0);
+    std::shuffle(order.begin(), order.end(), rng);
+
+    centroids = Matrix{k, d, std::vector<double>(k * d)};
+    sums = Matrix{k, d, std::vector<double>(k * d)};
+    // a near-zero count means the first batch's EMA update almost completely replaces the random start
+    counts.assign(k, 1e-10);
+
+    for (int j = 0; j < k; j++) {
+        int i = order[j];
+        for (int c = 0; c < d; c++) {
+            centroids.data[j * d + c] = x.data[i * d + c];
+            sums.data[j * d + c] = counts[j] * x.data[i * d + c];
+        }
+    }
 }

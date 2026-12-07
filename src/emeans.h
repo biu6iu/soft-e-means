@@ -22,6 +22,8 @@ public:
     double tau;
 
 private:
+    void initialise(const Matrix& x);
+
     std::vector<double> counts;  // N_j
     Matrix sums;                 // S_j, k x d
     std::mt19937_64 rng;
