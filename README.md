@@ -33,6 +33,9 @@ To extend this to soft assignment, we let each point be shared between centroids
 $$r_{ij} = \frac{\exp(-d_{ij}/\tau)}{\sum_{l=1}^{k} \exp(-d_{il}/\tau)}, \qquad n_j = \sum_{i \in \text{batch}} r_{ij}, \qquad s_j = \sum_{i \in \text{batch}} r_{ij}\, x_i .$$
 Each point's weights add up to 1, and everything else (the EMA, the schedule, revival) stays the same. The temperature $\tau$ controls how much sharing happens. We set $\tau = c_\tau\, m_0$, where $m_0$ is the median squared distance from a training point to its nearest initial centroid, so the scale $c_\tau$ does not depend on the units of the data. As $\tau \to 0$ all of a point's weight goes to its nearest centroid, so $c_\tau = 0$ is exactly the hard version above. A larger $\tau$ spreads each point across more centroids. Soft e-means is online EM for a Gaussian mixture with equal weights and a shared variance.
 
+## Data
+SIFT1M (Jégou, Douze and Schmid) from the [TEXMEX corpus](http://corpus-texmex.irisa.fr/). Unpack it into `data/sift/`.
+
 ## Results
 We will compare this with Sklearn's k-means (industry standard) and the hard assignment version ($c_\tau = 0$). All three run on SIFT1M (1,000,000 training vectors and 10,000 held-out test vectors, each with 128 dimensions) with $k = 256$ centroids, for epoch budgets of 1, 2, 3, 5 and 10, over three seeds. For each seed, all three start from the same initial centroids. They are scored by MSE on the test set, to answer two questions:
 
