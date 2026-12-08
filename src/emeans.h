@@ -39,6 +39,9 @@ private:
     // use scaling laws to get batch size B and peak step alpha0 from k, n and T
     void set_scaling_laws(int n);
 
+    // cosine schedule. Falls from alpha0 at update t = 0 towards eps * alpha0 as t reaches M
+    double step_size(int t, int M) const;
+
     std::vector<double> counts;  // N_j
     Matrix sums;                 // S_j, k x d
     std::mt19937_64 rng;

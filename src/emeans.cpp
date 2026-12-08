@@ -31,6 +31,29 @@ SoftEMeans::SoftEMeans(int k, int T, double tau_scale, int seed)
 void SoftEMeans::fit(const Matrix& x) {
     initialise(x);
     set_scaling_laws(x.rows);
+
+    int n = x.rows;
+    int batches = n / B; 
+    int M = T * batches;
+    std::cout << "B = " << B << ", alpha0 = " << alpha0 << ", " << batches << " updates per epoch\n";
+
+    std::vector<int> order(n);
+    std::iota(order.begin(), order.end(), 0);
+    std::vector<double> batch_counts;
+    Matrix batch_sums{0, 0, {}};
+    int t = 0;
+
+    for (int epoch = 0; epoch < T; epoch++) {
+        std::shuffle(order.begin(), order.end(), rng);
+        for (int b = 0; b < batches; b++) {
+            std::vector<int> batch(order.begin() + b * B, order.begin() + (b + 1) * B);
+            Matrix r = responsibilities(x, batch);
+            batch_stats(x, batch, r, batch_counts, batch_sums);
+            ema_update(batch_counts, batch_sums, step_size(t, M));
+            t++;
+        }
+        std::cout << "epoch " << epoch + 1 << "/" << T << ": training MSE " << mse(x) << "\n";
+    }
 }
 
 std::vector<int> SoftEMeans::predict(const Matrix& x) const {
@@ -157,8 +180,17 @@ void SoftEMeans::ema_update(const std::vector<double>& n, const Matrix& s, doubl
 void SoftEMeans::set_scaling_laws(int n) {
     double raw_B = 0.035 * std::pow(k, 0.13) * std::pow(n, 0.88) * std::pow(T, 0.81);
     B = static_cast<int>(std::pow(2.0, std::round(std::log2(raw_B))));
-    B = std::min(B, n);
+    B = std::max(1, std::min(B, n));  // tiny datasets could otherwise round B down to 0
 
     alpha0 = 0.824 * std::pow(k, -0.46) * std::pow(B, 0.90) * std::pow(n, -0.45) * std::pow(T, -0.11);
     alpha0 = std::min(alpha0, 1.0);
+}
+
+double SoftEMeans::step_size(int t, int M) const {
+    const double eps = 0.1;
+
+     // standard C++17 has no pi constant
+    const double pi = std::acos(-1.0);
+    double cosine = 0.5 * (1.0 + std::cos(pi * t / M));
+    return alpha0 * (eps + (1.0 - eps) * cosine);
 }
