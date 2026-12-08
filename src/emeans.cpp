@@ -30,12 +30,13 @@ SoftEMeans::SoftEMeans(int k, int T, double tau_scale, int seed)
 // public methods
 void SoftEMeans::fit(const Matrix& x) {
     initialise(x);
+    set_temperature(x);
     set_scaling_laws(x.rows);
 
     int n = x.rows;
     int batches = n / B; 
     int M = T * batches;
-    std::cout << "B = " << B << ", alpha0 = " << alpha0 << ", " << batches << " updates per epoch\n";
+    std::cout << "tau = " << tau << ", B = " << B << ", alpha0 = " << alpha0 << ", " << batches << " updates per epoch\n";
 
     std::vector<int> order(n);
     std::iota(order.begin(), order.end(), 0);
@@ -135,9 +136,31 @@ Matrix SoftEMeans::responsibilities(const Matrix& x, const std::vector<int>& bat
     Matrix r{m, k, std::vector<double>(m * k, 0.0)};
     for (int b = 0; b < m; b++) {
         const double* point = &x.data[batch[b] * x.cols];
+        // hard assignment case
         if (tau == 0.0) {
             double best_distance;
             r.data[b * k + nearest(point, best_distance)] = 1.0;
+        } else {
+            double* row = &r.data[b * k];
+            double min_distance = 0.0;
+
+            // find row minimum
+            for (int j = 0; j < k; j++) {
+                row[j] = squared_distance(point, &centroids.data[j * x.cols], x.cols);
+                if (j == 0 || row[j] < min_distance) {
+                    min_distance = row[j];
+                }
+            }
+
+            // subtracting the row minimum gives the nearest centroid exp(0) = 1, so the total is never 0
+            double total = 0.0;
+            for (int j = 0; j < k; j++) {
+                row[j] = std::exp(-(row[j] - min_distance) / tau);
+                total += row[j];
+            }
+            for (int j = 0; j < k; j++) {
+                row[j] /= total;
+            }
         }
     }
     return r;
@@ -193,4 +216,32 @@ double SoftEMeans::step_size(int t, int M) const {
     const double pi = std::acos(-1.0);
     double cosine = 0.5 * (1.0 + std::cos(pi * t / M));
     return alpha0 * (eps + (1.0 - eps) * cosine);
+}
+
+void SoftEMeans::set_temperature(const Matrix& x) {
+    if (tau_scale < 0.0) {
+        std::cerr << "tau_scale must be greater than or equal to 0, got " << tau_scale << "\n";
+        std::exit(1);
+    }
+    // hard e-means case
+    if (tau_scale == 0.0) {
+        tau = 0.0;
+        return;
+    }
+
+    std::vector<double> distances(x.rows);
+    for (int i = 0; i < x.rows; i++) {
+        nearest(&x.data[i * x.cols], distances[i]);
+    }
+    std::sort(distances.begin(), distances.end());
+    int n = x.rows;
+
+    // get median squared distance
+    double m0;
+    if (n % 2 == 1) {
+        m0 = distances[n / 2];
+    } else {
+        m0 = 0.5 * (distances[n / 2 - 1] + distances[n / 2]);
+    }
+    tau = tau_scale * m0;
 }

@@ -38,6 +38,8 @@ private:
     void ema_update(const std::vector<double>& n, const Matrix& s, double alpha);
     // use scaling laws to get batch size B and peak step alpha0 from k, n and T
     void set_scaling_laws(int n);
+    // set scaling parameter for how evenly each point's weight is spread between centroids
+    void set_temperature(const Matrix& x);
 
     // cosine schedule. Falls from alpha0 at update t = 0 towards eps * alpha0 as t reaches M
     double step_size(int t, int M) const;
