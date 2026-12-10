@@ -1,4 +1,4 @@
-"""run scikit-learn's k-means from the same initial centroids as e-means, for every epoch budget and seed"""
+"""run scikit-learn's k-means from the same initial centroids as e-means, for every seed and epoch budget e-means was run with"""
 from pathlib import Path
 
 import numpy as np
@@ -7,8 +7,6 @@ from sklearn.cluster import KMeans
 ROOT = Path(__file__).resolve().parent.parent
 CENTROIDS = ROOT / "results" / "centroids"
 K = 256
-TS = [1, 2, 3, 5, 10]
-SEEDS = [1, 2, 3]
 
 
 def read_header(path):
@@ -24,11 +22,12 @@ def read_header(path):
 
 train = np.loadtxt(ROOT / "data" / "sift_train.csv", delimiter=",")
 
+SEEDS = sorted(int(path.stem[len("init_seed"):]) for path in CENTROIDS.glob("init_seed*.csv"))
+TS = sorted({int(path.stem.split("_")[1][1:]) for path in CENTROIDS.glob("*_T*_seed*.csv")
+             if not path.name.startswith("kmeans")})
+
 for seed in SEEDS:
     init_path = CENTROIDS / f"init_seed{seed}.csv"
-    if not init_path.exists():
-        print(f"skipping seed {seed}: no {init_path.name} (run train with this seed first)")
-        continue
     # use the same training rows as the e-means run that wrote the initial centroids
     n = int(read_header(init_path)["n"])
     x = train[:n]
