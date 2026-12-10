@@ -16,7 +16,7 @@ build/train: $(wildcard src/*.cpp src/*.h)
 	$(CXX) $(CXXFLAGS) src/*.cpp -o $@
 	
 results: build/train
-	rm -rf results
+	rm -rf results/centroids results/logs results/scores.csv results/figure*.png
 	$(PYTHON) analysis/eval.py $(MAX_ROWS)
 	$(PYTHON) analysis/baseline.py
 	$(PYTHON) analysis/plots.py
