@@ -45,17 +45,42 @@ void SoftEMeans::fit(const Matrix& x) {
     Matrix batch_sums{0, 0, {}};
     int t = 0;
 
+    // plain (unweighted) totals over the final epoch, for the last-epoch mean
+    int d = x.cols;
+    std::vector<double> last_counts(k, 0.0);
+    Matrix last_sums{k, d, std::vector<double>(k * d, 0.0)};
+
     for (int epoch = 0; epoch < T; epoch++) {
         std::shuffle(order.begin(), order.end(), rng);
         for (int b = 0; b < batches; b++) {
             std::vector<int> batch(order.begin() + b * B, order.begin() + (b + 1) * B);
             Matrix r = responsibilities(x, batch);
             batch_stats(x, batch, r, batch_counts, batch_sums);
+            if (epoch == T - 1) {
+                for (int j = 0; j < k; j++) {
+                    last_counts[j] += batch_counts[j];
+                    for (int c = 0; c < d; c++) {
+                        last_sums.data[j * d + c] += batch_sums.data[j * d + c];
+                    }
+                }
+            }
             ema_update(batch_counts, batch_sums, step_size(t, M));
             t++;
         }
         std::cout << "epoch " << epoch + 1 << "/" << T << ": training MSE " << mse(x) << "\n";
     }
+
+    // each centroid becomes the average of what it was given in the final epoch
+    for (int j = 0; j < k; j++) {
+        // a centroid that got nothing in the final epoch keeps S_j / N_j
+        if (last_counts[j] == 0.0) {
+            continue;
+        }
+        for (int c = 0; c < d; c++) {
+            centroids.data[j * d + c] = last_sums.data[j * d + c] / last_counts[j];
+        }
+    }
+    std::cout << "last-epoch mean: training MSE " << mse(x) << "\n";
 }
 
 std::vector<int> SoftEMeans::predict(const Matrix& x) const {
