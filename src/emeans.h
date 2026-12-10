@@ -20,7 +20,9 @@ public:
     const int T;
     const double tau_scale;
 
-    Matrix centroids;  // k x d
+    // kept so other methods can start from the same points
+    Matrix initial_centroids;  // k x d
+    Matrix centroids;          // k x d
     int B;
     double alpha0;
     double tau;

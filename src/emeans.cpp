@@ -20,6 +20,7 @@ SoftEMeans::SoftEMeans(int k, int T, double tau_scale, int seed)
     : k(k),
       T(T),
       tau_scale(tau_scale),
+      initial_centroids{0, 0, {}},
       centroids{0, 0, {}},
       B(0),
       alpha0(0.0),
@@ -103,6 +104,7 @@ void SoftEMeans::initialise(const Matrix& x) {
             sums.data[j * d + c] = counts[j] * x.data[i * d + c];
         }
     }
+    initial_centroids = centroids;
 }
 
 void SoftEMeans::check_input(const Matrix& x) const {

@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 
@@ -33,4 +34,24 @@ Matrix read_csv(const std::string& path, int max_rows) {
         m.rows++;
     }
     return m;
+}
+
+void write_csv(const std::string& path, const Matrix& m, const std::string& header) {
+    std::ofstream file(path);
+    if (!file) {
+        std::cerr << "cannot write " << path << "\n";
+        std::exit(1);
+    }
+    file << header;
+    // 17 significant digits write every double exactly so the files reload with no rounding
+    file << std::setprecision(17);
+    for (int i = 0; i < m.rows; i++) {
+        for (int j = 0; j < m.cols; j++) {
+            if (j > 0) {
+                file << ",";
+            }
+            file << m.data[i * m.cols + j];
+        }
+        file << "\n";
+    }
 }
