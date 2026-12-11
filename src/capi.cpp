@@ -12,8 +12,8 @@ Matrix to_matrix(const double* x, int rows, int cols) {
 
 extern "C" {
 
-void* softemeans_create(int k, int T, double tau_scale, int seed) {
-    return new SoftEMeans(k, T, tau_scale, seed);
+void* softemeans_create(int k, int T, double tau_scale, int seed, int verbose) {
+    return new SoftEMeans(k, T, tau_scale, seed, verbose != 0);
 }
 
 void softemeans_free(void* handle) {

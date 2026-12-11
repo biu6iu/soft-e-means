@@ -7,7 +7,7 @@
 
 class SoftEMeans {
 public:
-    SoftEMeans(int k, int T, double tau_scale, int seed);
+    SoftEMeans(int k, int T, double tau_scale, int seed, bool verbose = true);
 
     void fit(const Matrix& x);
     // index of the nearest centroid for each point
@@ -19,6 +19,8 @@ public:
     const int k;
     const int T;
     const double tau_scale;
+    // print progress during fit
+    const bool verbose;
 
     // kept so other methods can start from the same points
     Matrix initial_centroids;  // k x d

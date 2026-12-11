@@ -16,10 +16,11 @@ double squared_distance(const double* a, const double* b, int d) {
 }
 
 // constructor
-SoftEMeans::SoftEMeans(int k, int T, double tau_scale, int seed)
+SoftEMeans::SoftEMeans(int k, int T, double tau_scale, int seed, bool verbose)
     : k(k),
       T(T),
       tau_scale(tau_scale),
+      verbose(verbose),
       initial_centroids{0, 0, {}},
       centroids{0, 0, {}},
       B(0),
@@ -39,7 +40,9 @@ void SoftEMeans::fit(const Matrix& x) {
     int n = x.rows;
     int batches = n / B; 
     int M = T * batches;
-    std::cout << "tau = " << tau << ", B = " << B << ", alpha0 = " << alpha0 << ", " << batches << " updates per epoch\n";
+    if (verbose) {
+        std::cout << "tau = " << tau << ", B = " << B << ", alpha0 = " << alpha0 << ", " << batches << " updates per epoch\n";
+    }
 
     std::vector<int> order(n);
     std::iota(order.begin(), order.end(), 0);
@@ -70,7 +73,9 @@ void SoftEMeans::fit(const Matrix& x) {
             t++;
         }
         training_mse.push_back(mse(x));
-        std::cout << "epoch " << epoch + 1 << "/" << T << ": training MSE " << training_mse.back() << "\n";
+        if (verbose) {
+            std::cout << "epoch " << epoch + 1 << "/" << T << ": training MSE " << training_mse.back() << "\n";
+        }
     }
 
     // each centroid becomes the average of what it was given in the final epoch
@@ -84,7 +89,9 @@ void SoftEMeans::fit(const Matrix& x) {
         }
     }
     final_training_mse = mse(x);
-    std::cout << "last-epoch mean: training MSE " << final_training_mse << "\n";
+    if (verbose) {
+        std::cout << "last-epoch mean: training MSE " << final_training_mse << "\n";
+    }
 }
 
 std::vector<int> SoftEMeans::predict(const Matrix& x) const {

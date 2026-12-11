@@ -11,7 +11,7 @@ _doubles = ctypes.POINTER(ctypes.c_double)
 _handle = ctypes.c_void_p
 
 # create declarations for ctype 
-_lib.softemeans_create.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_int]
+_lib.softemeans_create.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_int, ctypes.c_int]
 _lib.softemeans_create.restype = _handle
 _lib.softemeans_free.argtypes = [_handle]
 _lib.softemeans_fit.argtypes = [_handle, _doubles, ctypes.c_int, ctypes.c_int]
@@ -45,11 +45,12 @@ def squared_distances_to_nearest(X, centroids):
 class SoftEMeans(BaseEstimator):
     """e-means with a temperature. Tau_scale = 0 is the hard assignment case"""
 
-    def __init__(self, k=256, T=10, tau_scale=0.0, seed=1):
+    def __init__(self, k=256, T=10, tau_scale=0.0, seed=1, verbose=False):
         self.k = k
         self.T = T
         self.tau_scale = tau_scale
         self.seed = seed
+        self.verbose = verbose
 
     def fit(self, X, y=None):
         X = check_array(X, dtype=np.float64, order="C")
@@ -60,7 +61,7 @@ class SoftEMeans(BaseEstimator):
         if self.tau_scale < 0:
             raise ValueError(f"tau_scale must be greater than or equal to 0, got {self.tau_scale}")
 
-        handle = _lib.softemeans_create(self.k, self.T, self.tau_scale, self.seed)
+        handle = _lib.softemeans_create(self.k, self.T, self.tau_scale, self.seed, int(self.verbose))
         try:
             _lib.softemeans_fit(handle, _pointer(X), X.shape[0], X.shape[1])
             d = _lib.softemeans_dim(handle)
