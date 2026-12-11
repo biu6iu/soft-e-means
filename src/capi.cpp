@@ -59,14 +59,4 @@ void softemeans_info(void* handle, int* B, double* alpha0, double* tau, double* 
     *final_training_mse = model->final_training_mse;
 }
 
-// out must have room for rows values
-void softemeans_predict(void* handle, const double* x, int rows, int cols, int* out) {
-    std::vector<int> labels = as_model(handle)->predict(to_matrix(x, rows, cols));
-    std::copy(labels.begin(), labels.end(), out);
-}
-
-double softemeans_mse(void* handle, const double* x, int rows, int cols) {
-    return as_model(handle)->mse(to_matrix(x, rows, cols));
-}
-
 }
