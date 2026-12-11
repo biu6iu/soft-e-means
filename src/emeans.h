@@ -26,6 +26,8 @@ public:
     int B;
     double alpha0;
     double tau;
+    std::vector<double> training_mse;
+    double final_training_mse;
 
 private:
     void initialise(const Matrix& x);

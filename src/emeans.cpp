@@ -25,11 +25,13 @@ SoftEMeans::SoftEMeans(int k, int T, double tau_scale, int seed)
       B(0),
       alpha0(0.0),
       tau(0.0),
+      final_training_mse(0.0),
       sums{0, 0, {}},
       rng(seed) {}
 
 // public methods
 void SoftEMeans::fit(const Matrix& x) {
+    training_mse.clear();
     initialise(x);
     set_temperature(x);
     set_scaling_laws(x.rows);
@@ -67,7 +69,8 @@ void SoftEMeans::fit(const Matrix& x) {
             ema_update(batch_counts, batch_sums, step_size(t, M));
             t++;
         }
-        std::cout << "epoch " << epoch + 1 << "/" << T << ": training MSE " << mse(x) << "\n";
+        training_mse.push_back(mse(x));
+        std::cout << "epoch " << epoch + 1 << "/" << T << ": training MSE " << training_mse.back() << "\n";
     }
 
     // each centroid becomes the average of what it was given in the final epoch
@@ -80,7 +83,8 @@ void SoftEMeans::fit(const Matrix& x) {
             centroids.data[j * d + c] = last_sums.data[j * d + c] / last_counts[j];
         }
     }
-    std::cout << "last-epoch mean: training MSE " << mse(x) << "\n";
+    final_training_mse = mse(x);
+    std::cout << "last-epoch mean: training MSE " << final_training_mse << "\n";
 }
 
 std::vector<int> SoftEMeans::predict(const Matrix& x) const {
