@@ -1,9 +1,14 @@
 #pragma once
 
-#include "data.h"
-
 #include <random>
 #include <vector>
+
+// a table of numbers stored row after row: element (i, j) is data[i * cols + j]
+struct Matrix {
+    int rows;
+    int cols;
+    std::vector<double> data;
+};
 
 class SoftEMeans {
 public:
