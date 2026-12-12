@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.cluster import KMeans
 
+from data import load_sift
 from softemeans import SoftEMeans, squared_distances_to_nearest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,8 +20,8 @@ def test_mse(X, centroids):
 
 
 if __name__ == "__main__":
-    train = np.loadtxt(ROOT / "data" / "sift_train.csv", delimiter=",")
-    test = np.loadtxt(ROOT / "data" / "sift_test.csv", delimiter=",")
+    train = load_sift("base")
+    test = load_sift("query")
 
     (ROOT / "results").mkdir(exist_ok=True)
     with open(ROOT / "results" / "scores.csv", "w") as f:

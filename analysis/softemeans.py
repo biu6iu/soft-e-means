@@ -15,10 +15,6 @@ _lib.softemeans_create.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_double, 
 _lib.softemeans_create.restype = _handle
 _lib.softemeans_free.argtypes = [_handle]
 _lib.softemeans_fit.argtypes = [_handle, _doubles, ctypes.c_int, ctypes.c_int]
-_lib.softemeans_dim.argtypes = [_handle]
-_lib.softemeans_dim.restype = ctypes.c_int
-_lib.softemeans_epochs.argtypes = [_handle]
-_lib.softemeans_epochs.restype = ctypes.c_int
 _lib.softemeans_centroids.argtypes = [_handle, _doubles]
 _lib.softemeans_initial_centroids.argtypes = [_handle, _doubles]
 _lib.softemeans_training_mse.argtypes = [_handle, _doubles]
@@ -64,10 +60,10 @@ class SoftEMeans(BaseEstimator):
         handle = _lib.softemeans_create(self.k, self.T, self.tau_scale, self.seed, int(self.verbose))
         try:
             _lib.softemeans_fit(handle, _pointer(X), X.shape[0], X.shape[1])
-            d = _lib.softemeans_dim(handle)
+            d = X.shape[1]
             self.centroids_ = np.empty((self.k, d))
             self.initial_centroids_ = np.empty((self.k, d))
-            self.training_mse_ = np.empty(_lib.softemeans_epochs(handle))
+            self.training_mse_ = np.empty(self.T)
             _lib.softemeans_centroids(handle, _pointer(self.centroids_))
             _lib.softemeans_initial_centroids(handle, _pointer(self.initial_centroids_))
             _lib.softemeans_training_mse(handle, _pointer(self.training_mse_))

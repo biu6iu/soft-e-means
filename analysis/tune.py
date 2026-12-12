@@ -1,12 +1,9 @@
 """tunes c_tau with GridSearchCV on a validation split of the training set"""
-from pathlib import Path
-
-import numpy as np
 from sklearn.model_selection import GridSearchCV, ShuffleSplit
 
+from data import load_sift
 from softemeans import SoftEMeans
 
-ROOT = Path(__file__).resolve().parent.parent
 K = 256
 TUNE_T = 10
 TUNE_SEED = 1
@@ -37,5 +34,4 @@ def tune(X):
 
 
 if __name__ == "__main__":
-    X = np.loadtxt(ROOT / "data" / "sift_train.csv", delimiter=",")
-    tune(X)
+    tune(load_sift("base"))

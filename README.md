@@ -40,11 +40,10 @@ SIFT1M (Jégou, Douze and Schmid) from the [TEXMEX corpus](http://corpus-texmex.
 ## How to run
 Set up Python once with `python3 -m venv .venv` and `.venv/bin/pip install -r requirements.txt`. Then:
 
-- `make data` converts the SIFT1M files into `data/sift_train.csv` and `data/sift_test.csv`.
 - `make lib` builds `build/libsoftemeans.dylib`, the library Python uses to call the C++ code.
 - `make results` builds the library, runs the comparison and draws the charts into `results/`. It takes about 3.5 hours.
 
-Tuning $c_\tau$ is a separate step, not part of `make results`: run `.venv/bin/python analysis/tune.py`, then set `SOFT_TAU_SCALE` in `analysis/experiment.py` to the value it prints. The value used here, 0.03, is already set.
+Tuning $c_\tau$ is a separate step, not part of `make results`: run `make tune` (it rebuilds the library first if the C++ code changed), then set `SOFT_TAU_SCALE` in `analysis/experiment.py` to the value it prints. The value used here, 0.03, is already set.
 
 See [`src/README.md`](src/README.md) and [`analysis/README.md`](analysis/README.md) for what each file does.
 

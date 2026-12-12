@@ -24,14 +24,6 @@ void softemeans_fit(void* handle, const double* x, int rows, int cols) {
     as_model(handle)->fit(to_matrix(x, rows, cols));
 }
 
-int softemeans_dim(void* handle) {
-    return as_model(handle)->centroids.cols;
-}
-
-int softemeans_epochs(void* handle) {
-    return as_model(handle)->T;
-}
-
 // out must have room for k x d values
 void softemeans_centroids(void* handle, double* out) {
     const std::vector<double>& data = as_model(handle)->centroids.data;
