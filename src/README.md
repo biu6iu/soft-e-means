@@ -14,8 +14,6 @@ the e-means algorithm plus a small layer so Python can call it.
   3. gets the batch size `B` and peak step size `alpha0` from the paper's scaling laws.
   4. for each epoch, shuffles the data and, for each batch, computes the responsibilities, then updates the running counts and sums with an EMA whose step size follows a cosine curve.
   5. finishes by setting each centroid to the average of what it was given in the last epoch.
-- `predict(x)` gives each point's nearest centroid.
-- `mse(x)` gives the mean squared distance to the nearest centroid.
 
 
 ## `capi.cpp`

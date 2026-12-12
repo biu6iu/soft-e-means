@@ -12,13 +12,9 @@ struct Matrix {
 
 class SoftEMeans {
 public:
-    SoftEMeans(int k, int T, double tau_scale, int seed, bool verbose = true);
+    SoftEMeans(int k, int T, double tau_scale, int seed, bool verbose);
 
     void fit(const Matrix& x);
-    // index of the nearest centroid for each point
-    std::vector<int> predict(const Matrix& x) const;  
-    // mean squared distance to the nearest centroid
-    double mse(const Matrix& x) const;                
 
     // settings
     const int k;
@@ -38,7 +34,8 @@ public:
 
 private:
     void initialise(const Matrix& x);
-    void check_input(const Matrix& x) const;
+    // mean squared distance to the nearest centroid
+    double mse(const Matrix& x) const;
     // returns the nearest centroid's index and writes its squared distance into best_distance
     int nearest(const double* point, double& best_distance) const;
     // assign responsbilities for each point in terms of the centroids

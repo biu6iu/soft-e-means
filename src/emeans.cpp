@@ -94,18 +94,8 @@ void SoftEMeans::fit(const Matrix& x) {
     }
 }
 
-std::vector<int> SoftEMeans::predict(const Matrix& x) const {
-    check_input(x);
-    std::vector<int> labels(x.rows);
-    double best_distance;
-    for (int i = 0; i < x.rows; i++) {
-        labels[i] = nearest(&x.data[i * x.cols], best_distance);
-    }
-    return labels;
-}
-
+// private methods
 double SoftEMeans::mse(const Matrix& x) const {
-    check_input(x);
     double total = 0.0;
     double best_distance;
     for (int i = 0; i < x.rows; i++) {
@@ -115,7 +105,6 @@ double SoftEMeans::mse(const Matrix& x) const {
     return total / x.rows;
 }
 
-// private methods
 void SoftEMeans::initialise(const Matrix& x) {
     if (k > x.rows) {
         std::cerr << "cannot pick " << k << " distinct centroids from " << x.rows << " points\n";
@@ -141,17 +130,6 @@ void SoftEMeans::initialise(const Matrix& x) {
         }
     }
     initial_centroids = centroids;
-}
-
-void SoftEMeans::check_input(const Matrix& x) const {
-    if (centroids.rows == 0) {
-        std::cerr << "call fit before predict or mse\n";
-        std::exit(1);
-    }
-    if (x.cols != centroids.cols) {
-        std::cerr << "points have " << x.cols << " values but centroids have " << centroids.cols << "\n";
-        std::exit(1);
-    }
 }
 
 int SoftEMeans::nearest(const double* point, double& best_distance) const {
