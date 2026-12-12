@@ -10,4 +10,3 @@ struct Matrix {
 };
 
 Matrix read_csv(const std::string& path, int max_rows);
-void write_csv(const std::string& path, const Matrix& m, const std::string& header);
