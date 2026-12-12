@@ -2,40 +2,24 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # draw straight to files, no window
+matplotlib.use("Agg") 
 import matplotlib.pyplot as plt
 import numpy as np
+
+from experiment import K, SOFT_TAU_SCALE
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 
 
-def test_mse(x, centroids):
-    # do this in chunks because at once would use too much memory
-    total = 0.0
-    for start in range(0, len(x), 1000):
-        chunk = x[start:start + 1000]
-        distances = ((chunk[:, None, :] - centroids[None, :, :]) ** 2).sum(axis=2)
-        total += distances.min(axis=1).sum()
-    return total / len(x)
-
-
-test = np.loadtxt(ROOT / "data" / "sift_test.csv", delimiter=",")
-
 rows = []
-for path in sorted((RESULTS / "centroids").glob("*_T*_seed*.csv")):
-    method, t_part, seed_part = path.stem.split("_")
-    T = int(t_part[1:])
-    seed = int(seed_part[4:])
-    centroids = np.loadtxt(path, delimiter=",")
-    rows.append((method, T, seed, test_mse(test, centroids)))
-
+with open(RESULTS / "scores.csv") as f:
+    next(f)
+    for line in f:
+        method, T, seed, mse = line.strip().split(",")
+        rows.append((method, int(T), int(seed), float(mse)))
+# sorted by method, T then seed
 rows.sort()
-with open(RESULTS / "scores.csv", "w") as f:
-    f.write("method,T,seed,test_mse\n")
-    for method, T, seed, mse in rows:
-        f.write(f"{method},{T},{seed},{mse:.6f}\n")
-print(f"scored {len(rows)} files into results/scores.csv")
 
 METHODS = [("hard", "hard e-means", "#257de0"), ("soft", "soft e-means", "#f47230"), ("kmeans", "k-means (Lloyd)", "#00b894")]
 INK = "#191919"
@@ -48,25 +32,10 @@ for method, T, seed, mse in rows:
     scores.setdefault(method, {}).setdefault(T, []).append(mse)
 
 
-def read_header(path):
-    header = {}
-    with open(path) as f:
-        for line in f:
-            if not line.startswith("#"):
-                break
-            key, value = line[1:].strip().split("=")
-            header[key] = value
-    return header
-
-
 def caption():
-    soft_files = sorted((RESULTS / "centroids").glob("soft_*.csv"))
-    any_file = sorted((RESULTS / "centroids").glob("*_T*_seed*.csv"))[0]
-    header = read_header(any_file)
     seeds = sorted({seed for _, _, seed, _ in rows})
-    tau_scale = read_header(soft_files[0])["tau_scale"] if soft_files else "n/a"
-    return (f"SIFT1M, k = {header['k']}, n = {int(header['n']):,}, c_tau = {tau_scale}, {len(seeds)} seeds.\n"
-            f"e-means B and alpha0 from the paper's scaling laws. MacBook Air, 8 GB.")
+    return (f"SIFT1M, 1,000,000 training points, k = {K}, soft e-means c_tau = {SOFT_TAU_SCALE} "
+            f"(tuned on a validation split), {len(seeds)} seeds.\n")
 
 
 def style(ax, title):
@@ -83,6 +52,7 @@ def style(ax, title):
 
 # figure 1: test MSE against the epoch budget
 fig, ax = plt.subplots(figsize=(7, 4.2))
+end_labels = []
 for method, label, colour in METHODS:
     if method not in scores:
         continue
@@ -92,13 +62,21 @@ for method, label, colour in METHODS:
         ax.plot(seed_Ts, [scores[method][T][seed_index] for T in seed_Ts], color=colour, alpha=0.25, linewidth=1)
     medians = [np.median(scores[method][T]) for T in Ts]
     ax.plot(Ts, medians, color=colour, linewidth=2, marker="o", markersize=6, label=label)
-    ax.annotate(label, (Ts[-1], medians[-1]), xytext=(8, 0), textcoords="offset points",
-                va="center", color=INK, fontsize=9)
+    end_labels.append((medians[-1], Ts[-1], label))
+end_labels.sort(reverse=True)
+ax.autoscale_view()
+previous = None
+for y, x, label in end_labels:
+    y_points = ax.transData.transform((x, y))[1] * 72 / fig.dpi
+    placed = y_points if previous is None else min(y_points, previous - 12)
+    ax.annotate(label, (x, y), xytext=(8, placed - y_points), textcoords="offset points", va="center",
+                color=INK, fontsize=9)
+    previous = placed
 ax.set_xticks([1, 2, 3, 5, 10])
 ax.set_xlabel("epoch budget T", color=SECONDARY)
 ax.set_ylabel("test MSE", color=SECONDARY)
 ax.legend(frameon=False, labelcolor=SECONDARY, fontsize=9)
-style(ax, "Test MSE against epoch budget (lower is better)")
+style(ax, "Test MSE against epoch budget")
 fig.text(0.01, 0.01, caption(), color=SECONDARY, fontsize=7.5)
 fig.tight_layout(rect=(0, 0.07, 0.88, 1))
 fig.savefig(RESULTS / "figure1_mse_vs_epochs.png", dpi=200)
@@ -117,7 +95,7 @@ for i, (method, label, colour) in enumerate(present):
 ax.set_xticks(range(len(present)))
 ax.set_xticklabels([label for _, label, _ in present], color=INK)
 ax.set_ylabel("test MSE", color=SECONDARY)
-style(ax, "Test MSE at T = 10 (lower is better)")
+style(ax, "Test MSE at T = 10")
 fig.text(0.01, 0.01, caption(), color=SECONDARY, fontsize=7.5)
 fig.tight_layout(rect=(0, 0.08, 1, 1))
 fig.savefig(RESULTS / "figure2_mse_at_T10.png", dpi=200)
