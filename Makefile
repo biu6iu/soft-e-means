@@ -3,10 +3,7 @@ PYTHON = $(VENV)/bin/python
 CXX = clang++
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra
 
-.PHONY: data lib tune results
-
-data:
-	$(PYTHON) analysis/prep_data.py
+.PHONY: lib tune results
 
 lib: build/libsoftemeans.dylib
 

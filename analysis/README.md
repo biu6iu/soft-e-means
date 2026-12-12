@@ -3,9 +3,9 @@
 The Python side. Peparing the data, tuning, running comparisons and drawing the charts. Uses `numpy`, `scikit-learn` and `matplotlib`.
 
 
-## `prep_data.py`
+## `data.py`
 
-Reads `data/sift/sift_base.fvecs` (1,000,000 vectors) and `data/sift/sift_query.fvecs` (10,000 vectors) and writes them as `data/sift_train.csv` and `data/sift_test.csv`, one 128-number vector per row.
+`load_sift("base")` and `load_sift("query")` read the training set (1,000,000 vectors) and test set (10,000 vectors) straight from `data/sift/sift_base.fvecs` and `data/sift/sift_query.fvecs`, as one row of 128 numbers per vector.
 
 ## `softemeans.py`
 

@@ -40,7 +40,6 @@ SIFT1M (Jégou, Douze and Schmid) from the [TEXMEX corpus](http://corpus-texmex.
 ## How to run
 Set up Python once with `python3 -m venv .venv` and `.venv/bin/pip install -r requirements.txt`. Then:
 
-- `make data` converts the SIFT1M files into `data/sift_train.csv` and `data/sift_test.csv`.
 - `make lib` builds `build/libsoftemeans.dylib`, the library Python uses to call the C++ code.
 - `make results` builds the library, runs the comparison and draws the charts into `results/`. It takes about 3.5 hours.
 
