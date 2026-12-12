@@ -37,11 +37,43 @@ Each point's weights add up to 1, and the temperature $\tau$ controls how much s
 ## Data
 SIFT1M (Jégou, Douze and Schmid) from the [TEXMEX corpus](http://corpus-texmex.irisa.fr/). Unpack it into `data/sift/`.
 
+## How to run
+Set up Python once with `python3 -m venv .venv` and `.venv/bin/pip install -r requirements.txt`. Then:
+
+- `make data` converts the SIFT1M files into `data/sift_train.csv` and `data/sift_test.csv`.
+- `make lib` builds `build/libsoftemeans.dylib`, the library Python uses to call the C++ code.
+- `make results` builds the library, runs the comparison and draws the charts into `results/`. It takes about 3.5 hours.
+
+Tuning $c_\tau$ is a separate step, not part of `make results`: run `.venv/bin/python analysis/tune.py`, then set `SOFT_TAU_SCALE` in `analysis/experiment.py` to the value it prints. The value used here, 0.03, is already set.
+
+See [`src/README.md`](src/README.md) and [`analysis/README.md`](analysis/README.md) for what each file does.
+
 ## Results
 We will compare this with Sklearn's k-means (industry standard) and the hard assignment version ($c_\tau = 0$). All three run on SIFT1M (1,000,000 training vectors and 10,000 held-out test vectors, each with 128 dimensions) with $k = 256$ centroids, for epoch budgets of 1, 2, 3, 5 and 10, over three seeds. For each seed, all three start from the same initial centroids. They are scored by MSE on the test set, to answer two questions:
 
 1. Does soft assignment help e-means?
 2. Does soft e-means match Sklearn's k-means in fewer epochs?
+
+The temperature scale was tuned first using `GridSearchCV` over $c_\tau \in \{0.003, 0.01, 0.03, 0.1\}$ on a 90/10 validation split at 10 epochs. It chose $c_\tau = 0.03$.
+
+![Test MSE against epoch budget](results/figure1_mse_vs_epochs.png)
+
+![Test MSE at 10 epochs](results/figure2_mse_at_T10.png)
+
+Median test MSE over the three seeds:
+
+| Epochs | Hard e-means | Soft e-means | k-means (Lloyd) |
+| --- | --- | --- | --- |
+| 1 | 57,464 | 57,494 | 60,889 |
+| 2 | 57,304 | 57,324 | 59,154 |
+| 3 | 57,267 | 57,308 | 58,512 |
+| 5 | 57,341 | 57,270 | 58,001 |
+| 10 | 57,290 | 57,239 | 57,595 |
+
+1. **Soft assignment makes little difference.** Soft and hard e-means are within 0.2% of each other at every budget. Soft is slightly worse at 1 to 3 epochs and slightly better at 5 and 10 (on all three seeds, by about 0.1%), which is too small to matter in practice. A larger temperature hurts: at $c_\tau = 0.1$ soft e-means was about 8% worse.
+2. **Both e-means versions beat k-means at every budget.** After a single epoch, e-means is already better than k-means after ten. The gap is about 6% at 1 epoch and 0.5% at 10 epochs.
+
+Hard e-means is slightly worse at 5 epochs than at 3. The scaling laws double the batch size between these budgets, so 5 epochs makes fewer updates (75) than 3 epochs (90).
 
 ## Sources
 [k-means](https://en.wikipedia.org/wiki/K-means_clustering)  
