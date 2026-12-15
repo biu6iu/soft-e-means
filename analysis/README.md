@@ -29,4 +29,4 @@ For each seed (1, 2, 3) and epoch budget (1, 2, 3, 5, 10), it fits hard e-means,
 
 ## `plots.py`
 
-Reads `results/scores.csv` and draws `results/figure1_mse_vs_epochs.png` (test MSE against epoch budget) and `results/figure2_mse_at_T10.png` (test MSE at 10 epochs).
+Reads `results/scores.csv` and draws `results/figure1_mse_vs_epochs.png` (test MSE against epoch budget), `results/figure2_mse_at_T10.png` (test MSE at 10 epochs) and `results/figure3_soft_minus_hard.png` (soft minus hard test MSE on the same seed).
