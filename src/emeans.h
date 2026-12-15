@@ -48,6 +48,10 @@ private:
     void set_scaling_laws(int n);
     // set scaling parameter for how evenly each point's weight is spread between centroids
     void set_temperature(const Matrix& x);
+    // clusters whose count N_j has fallen below a tenth of the average count
+    std::vector<int> dead_clusters() const;
+    // splits a live donor into each dead cluster and returns how many were revived
+    int revive();
 
     // cosine schedule. Falls from alpha0 at update t = 0 towards eps * alpha0 as t reaches M
     double step_size(int t, int M) const;

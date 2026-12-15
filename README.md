@@ -34,6 +34,8 @@ To extend this to soft assignment, we let each point be shared between centroids
 $$r_{ij} = \frac{\exp(-d_{ij}/\tau)}{\sum_{l=1}^{k} \exp(-d_{il}/\tau)}, \qquad n_j = \sum_{i \in \text{batch}} r_{ij}, \qquad s_j = \sum_{i \in \text{batch}} r_{ij}\, x_i .$$
 Each point's weights add up to 1, and the temperature $\tau$ controls how much sharing happens. We set $\tau = c_\tau\, m_0$, where $m_0$ is the median squared distance from a training point to its nearest initial centroid, so the scale $c_\tau$ does not depend on the units of the data. As $\tau \to 0$ all of a point's weight goes to its nearest centroid, so $c_\tau = 0$ is exactly the hard version above. A larger $\tau$ spreads each point across more centroids. 
 
+Both versions also use the paper's dead-cluster revival. Every five batches, a cluster whose count $N_j$ has fallen below a tenth of the average is revived. It takes half the count of a live donor, drawn in proportion to its count, and starts at the donor's centroid, nudged slightly apart from it. At $k = 256$ revival changed only one of the 30 e-means runs below (hard, 1 epoch, seed 3: test MSE 57,523 without it, 57,504 with it).
+
 ## Data
 SIFT1M (Jégou, Douze and Schmid) from the [TEXMEX corpus](http://corpus-texmex.irisa.fr/). Unpack it into `data/sift/`.
 
@@ -58,6 +60,10 @@ The temperature scale was tuned first using `GridSearchCV` over $c_\tau \in \{0.
 ![Test MSE against epoch budget](results/figure1_mse_vs_epochs.png)
 
 ![Test MSE at 10 epochs](results/figure2_mse_at_T10.png)
+
+The bars start at 0, so the gaps between the methods (at most 0.6%) are too small to see here. Figure 3 shows the soft-against-hard gap directly, seed by seed (faint lines) and as the median (bold).
+
+![Soft minus hard test MSE](results/figure3_soft_minus_hard.png)
 
 Median test MSE over the three seeds:
 

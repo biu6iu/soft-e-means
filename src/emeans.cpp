@@ -56,6 +56,7 @@ void SoftEMeans::fit(const Matrix& x) {
     Matrix last_sums{k, d, std::vector<double>(k * d, 0.0)};
 
     for (int epoch = 0; epoch < T; epoch++) {
+        int revivals = 0;
         std::shuffle(order.begin(), order.end(), rng);
         for (int b = 0; b < batches; b++) {
             std::vector<int> batch(order.begin() + b * B, order.begin() + (b + 1) * B);
@@ -71,10 +72,14 @@ void SoftEMeans::fit(const Matrix& x) {
             }
             ema_update(batch_counts, batch_sums, step_size(t, M));
             t++;
+            if (t % 5 == 0) {
+                revivals += revive();
+            }
         }
         training_mse.push_back(mse(x));
         if (verbose) {
-            std::cout << "epoch " << epoch + 1 << "/" << T << ": training MSE " << training_mse.back() << "\n";
+            std::cout << "epoch " << epoch + 1 << "/" << T << ": training MSE " << training_mse.back()
+                      << ", revivals " << revivals << "\n";
         }
     }
 
@@ -232,6 +237,52 @@ double SoftEMeans::step_size(int t, int M) const {
     const double pi = std::acos(-1.0);
     double cosine = 0.5 * (1.0 + std::cos(pi * t / M));
     return alpha0 * (eps + (1.0 - eps) * cosine);
+}
+
+std::vector<int> SoftEMeans::dead_clusters() const {
+    double average = std::accumulate(counts.begin(), counts.end(), 0.0) / k;
+    std::vector<int> dead;
+    for (int j = 0; j < k; j++) {
+        if (counts[j] < 0.1 * average) {
+            dead.push_back(j);
+        }
+    }
+    return dead;
+}
+
+int SoftEMeans::revive() {
+    std::vector<int> dead = dead_clusters();
+    // a dead cluster can never be picked as a donor
+    std::vector<double> weights = counts;
+    for (int j : dead) {
+        weights[j] = 0.0;
+    }
+    const double delta = 1.0 / 128.0;
+    int d = centroids.cols;
+    int revived = 0;
+    for (int target : dead) {
+        // if more dead clusters than live donors, the rest stay dead until the next check
+        if (std::accumulate(weights.begin(), weights.end(), 0.0) == 0.0) {
+            break;
+        }
+        std::discrete_distribution<int> pick(weights.begin(), weights.end());
+        int donor = pick(rng);
+        weights[donor] = 0.0;
+
+        counts[donor] /= 2.0;
+        counts[target] = counts[donor];
+        for (int c = 0; c < d; c++) {
+            double value = centroids.data[donor * d + c];
+            // opposite nudges on alternate coordinates, so the two copies start apart
+            double nudge = (c % 2 == 0) ? delta : -delta;
+            centroids.data[target * d + c] = value * (1.0 + nudge);
+            centroids.data[donor * d + c] = value * (1.0 - nudge);
+            sums.data[target * d + c] = counts[target] * centroids.data[target * d + c];
+            sums.data[donor * d + c] = counts[donor] * centroids.data[donor * d + c];
+        }
+        revived++;
+    }
+    return revived;
 }
 
 void SoftEMeans::set_temperature(const Matrix& x) {
